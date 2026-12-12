@@ -1,47 +1,33 @@
-import express from 'express';
-import dotenv from 'dotenv';
-import { sql, initDB } from './config/db.js';
-// import rateLimiter from './middleware/rateLimiter.js';
-import transactionsRoute from './routes/transactionsRoute.js';
+import "dotenv/config";
+import { createApp } from "./app.js";
+import { initDB } from "./config/db.js";
 
-dotenv.config();
-
-const app = express();
-
-// app.use(rateLimiter);
-app.use(express.json());
-
-app.use((req, _res, next) => {
-  console.log("server line 11", `${req.method} ${req.url}`);
-  next();
-});
+const REQUIRED_ENV = ["DATABASE_URL", "CLERK_SECRET_KEY", "CLERK_PUBLISHABLE_KEY"];
+const missing = REQUIRED_ENV.filter((name) => !process.env[name]);
+if (missing.length > 0) {
+    console.error(`Missing required environment variables: ${missing.join(", ")}. See .env.example.`);
+    process.exit(1);
+}
+if (!process.env.GEMINI_API_KEY) {
+    console.warn("GEMINI_API_KEY is not set: POST /receipts/scan will return 503.");
+}
 
 const PORT = process.env.PORT || 5001;
-
-app.get('/', (_req, res) => {
-  res.send('it is work');
-});
-
-
-app.use("/transactions", transactionsRoute);
-// app.use("/summary/:userId", TransactionSummary);
-
+const app = createApp();
 let server;
 
-initDB().then(() => {
-  server = app.listen(PORT, () => {
-    console.log('Server is running on port', PORT);
-  });
-});
+initDB()
+    .then(() => {
+        server = app.listen(PORT, () => {
+            console.log(`Server is running on port ${PORT}`);
+        });
+    })
+    .catch(() => process.exit(1));
 
-process.once('SIGUSR2', () => {
-  server?.close(() => {
-    process.kill(process.pid, 'SIGUSR2');
-  });
-});
+function shutdown() {
+    if (!server) process.exit(0);
+    server.close(() => process.exit(0));
+}
 
-process.on('SIGINT', () => {
-  server?.close(() => {
-    process.exit(0);
-  });
-});
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

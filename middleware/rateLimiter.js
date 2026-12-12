@@ -1,24 +1,31 @@
-import ratelimit from "../config/upstash.js";
+import { Ratelimit } from "@upstash/ratelimit";
+import { Redis } from "@upstash/redis";
 
-const rateLimiter = async (req, res, next) => {
-  try {
-    if (process.env.NODE_ENV === "development") {
-      return next();
-    }
+const hasUpstash = Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
 
-    const { success } = await ratelimit.limit("my_rate_limit");
+/**
+ * Per-user sliding-window rate limit backed by Upstash Redis.
+ * Without Upstash credentials (local development, tests) it lets requests through.
+ */
+export function createRateLimiter({ prefix, requests, window }) {
+    if (!hasUpstash) return (_req, _res, next) => next();
 
-    if (!success) {
-      return res.status(429).json({
-        error: "Rate limit exceeded. Please try again later.",
-      });
-    }
+    const limiter = new Ratelimit({
+        redis: Redis.fromEnv(),
+        limiter: Ratelimit.slidingWindow(requests, window),
+        prefix: `ratelimit:${prefix}`,
+    });
 
-    next();
-  } catch (error) {
-    console.error("Error in rate limiter:", error);
-    next();
-  }
-};
-
-export default rateLimiter;
+    return async (req, res, next) => {
+        try {
+            const { success } = await limiter.limit(req.userId ?? req.ip);
+            if (!success) {
+                return res.status(429).json({ error: "Too many requests. Please try again in a minute." });
+            }
+        } catch (err) {
+            // Fail open: a Redis outage should not take the API down.
+            console.error("Rate limiter error", err);
+        }
+        next();
+    };
+}
