@@ -1,17 +1,19 @@
-import express from 'express';
-import {getTransactionsbyUserId, searchTransactions, createTransaction, deleteTransaction, getTransactionSummary } from '../controllers/transactionsController.js';
+import express from "express";
+import {
+    createTransaction,
+    deleteTransaction,
+    getSummary,
+    getTransactions,
+    searchTransactions,
+} from "../controllers/transactionsController.js";
+import { requireSameUser } from "../middleware/auth.js";
 
-export const router = express.Router();
+const router = express.Router();
 
-router.get("/:userId", getTransactionsbyUserId);
 router.get("/", searchTransactions);
 router.post("/", createTransaction);
+router.get("/summary/:userId", requireSameUser, getSummary);
+router.get("/:userId", requireSameUser, getTransactions);
 router.delete("/:id", deleteTransaction);
-router.get("/summary/:userId", getTransactionSummary);
-// router.get("/:userId", getTransactionsbyUserId);
-// router.get("/", searchTransactions);
-// router.post("/", createTransaction);
-// router.delete("/:id", deleteTransaction);
-// router.get("/summary/:userId", getTransactionSummary);
 
 export default router;
