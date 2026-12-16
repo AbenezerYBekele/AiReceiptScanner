@@ -1,6 +1,6 @@
 # FinTracker API
 
-[![CI](https://github.com/AbenezerYBekele/AiReceiptScanner/actions/workflows/ci.yml/badge.svg)](https://github.com/AbenezerYBekele/AiReceiptScanner/actions/workflows/ci.yml)
+[![CI](https://github.com/AbenezerYBekele/FinTrackerBackend/actions/workflows/ci.yml/badge.svg)](https://github.com/AbenezerYBekele/FinTrackerBackend/actions/workflows/ci.yml)
 
 REST API behind the [FinTracker](https://github.com/AbenezerYBekele/FinTracker) mobile app. It stores income and expense transactions in Postgres and reads receipt photos with Google Gemini.
 
